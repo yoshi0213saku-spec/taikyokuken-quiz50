@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>後半 太極拳 e-learning クイズ50問</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            touch-action: manipulation; /* Prevent double-tap zoom on mobile */
+        }
+        .quiz-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            padding: 2rem;
+            width: 100%;
+            max-width: 700px;
+            margin: 1rem;
+            border: 1px solid #e5e7eb;
+        }
+        .btn {
+            transition: all 0.3s ease;
+            transform: translateY(0);
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4F46E5, #818CF8);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #6B7280, #9CA3AF);
+        }
+        .answer-btn {
+            border: 2px solid #D1D5DB;
+        }
+        .answer-btn.correct {
+            background: linear-gradient(135deg, #10B981, #6EE7B7);
+            border-color: #059669;
+            color: white;
+        }
+        .answer-btn.incorrect {
+            background: linear-gradient(135deg, #EF4444, #F87171);
+            border-color: #DC2626;
+            color: white;
+        }
+        .answer-btn.disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="quiz-app" class="quiz-container p-4">
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="card text-center fade-in">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2">後半 太極拳 e-learning クイズ50問</h1>
+            <p class="text-lg text-gray-600 mb-6">太極拳の知識を得て楽しく学ぼう！</p>
+            <div class="w-full aspect-[4/3] bg-white rounded-2xl overflow-hidden mb-6">
+                 <img src="https://i.imgur.com/B67zT0a.png" alt="太極拳のイラスト" class="w-full h-full object-contain" onerror="this.onerror=null;this.src='https://placehold.co/600x450/e2e8f0/64748b?text=イラスト読み込み失敗&font=noto-sans-jp';">
+            </div>
+            <button id="start-btn" class="btn btn-primary text-white font-bold py-3 px-10 text-xl rounded-full w-full md:w-auto">
+                クイズを開始する
+            </button>
+            <p class="text-sm text-gray-400 mt-8 text-right">監修　中島義健</p>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="card hidden fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <div id="progress-text" class="text-lg font-semibold text-indigo-600"></div>
+                <div id="set-text" class="text-sm font-medium text-gray-500 bg-gray-200 px-3 py-1 rounded-full"></div>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-indigo-500 h-2.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+            <h2 id="question" class="text-xl md:text-2xl font-semibold mb-3"></h2>
+            <p id="source" class="text-xs text-gray-400 mb-6"></p>
+            
+            <div id="answer-buttons" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Answer buttons will be inserted here -->
+            </div>
+
+            <div class="flex justify-between items-center">
+                 <button id="hint-btn" class="text-sm text-indigo-600 font-semibold hover:underline">ヒントを見る</button>
+                 <button id="next-btn" class="btn btn-primary text-white font-bold py-2 px-8 rounded-full hidden">次の問題へ</button>
+            </div>
+            <div id="hint-text" class="mt-4 p-4 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-lg text-sm hidden"></div>
+        </div>
+
+        <!-- Set Summary Screen -->
+        <div id="set-summary-screen" class="card text-center hidden fade-in">
+            <div id="set-summary-title" class="text-2xl font-bold mb-4"></div>
+            <div id="set-summary-score" class="text-4xl font-bold text-indigo-600 mb-4"></div>
+            <p id="set-summary-comment" class="text-lg text-gray-600 mb-8"></p>
+            
+            <div id="rest-time-message" class="hidden my-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                <p class="font-semibold text-green-800">🎉 4セット終了！お疲れ様です！ 🎉</p>
+                <p class="text-green-700">少し休憩しましょう。準備ができたら次に進んでください。</p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button id="continue-btn" class="btn btn-primary text-white font-bold py-3 px-8 rounded-full">次のセットへ挑戦</button>
+                <button id="end-quiz-btn" class="btn btn-secondary text-white font-bold py-3 px-8 rounded-full">ここで終了する</button>
+            </div>
+        </div>
+        
+        <!-- Final Results Screen -->
+        <div id="final-screen" class="card text-center hidden fade-in">
+            <h2 class="text-3xl font-bold mb-4">クイズ終了！</h2>
+            <p class="text-lg text-gray-600 mb-2">最終結果</p>
+            <p id="final-score" class="text-5xl font-bold text-indigo-600 mb-6"></p>
+            <p id="final-comment" class="text-lg text-gray-700 mb-8 max-w-md mx-auto"></p>
+            <button id="restart-btn" class="btn btn-primary text-white font-bold py-3 px-10 text-xl rounded-full w-full md:w-auto">
+                もう一度挑戦する
+            </button>
+             <p class="text-sm text-gray-400 mt-8 text-right">監修　中島義健</p>
+        </div>
+    </div>
+
+<script>
+    // --- DATA ---
+    const questions = [
+        // Set 1: 単鞭, 雲手 (p50-59)
+        { question: "「単鞭（ダンビエン）」の動作で、右手首を「折腕」にしないように鉤手（コウショウ）を作った後、左手はどこに寄せますか？", options: ["右腰の前", "右肩の前", "右肘の内側", "右胸の前"], correctAnswer: "右肩の前", hint: "次の雲手（ユンショウ）の動作への準備となります。", source: "（太極拳実技テキスト P.52、動作要領 図92-93 11行目より出題）" },
+        { question: "「雲手（ユンショウ）」の動作中、下の掌の指先はどこより下にさげてはいけないとされていますか？", options: ["膝", "股（また）", "腰", "腹"], correctAnswer: "股（また）", hint: "動作が小さくなりすぎないための、可動域の下限に関するルールです。", source: "（太極拳実技テキスト P.53、注意事項 3行目より出題）" },
+        { question: "「雲手（ユンショウ）」で体を左に回す時、右足はどのように動かすのが正しいですか？", options: ["つま先を軸にして踵を内側に入れる", "踵を軸にして足先を内側に入れる", "そのまま動かさない", "少しだけ持ち上げてから着地する"], correctAnswer: "踵を軸にして足先を内側に入れる", hint: "次の側行歩（ツァーシンブー）へのスムーズな移行を意識した動きです。", source: "（太極拳実技テキスト P.52、動作要領 図92-93 6行目より出題）" },
+        { question: "「雲手（ユンショウ）」の歩法である「側行歩（ツァーシンブー）」で、踏み出した足の着地方法はどれですか？", options: ["踵から着地する", "足裏全体で着地する", "足先から着地する", "膝を伸ばしたまま着地する"], correctAnswer: "足先から着地する", hint: "猫のように静かに歩むイメージです。", source: "（太極拳実技テキスト P.54、動作要領 図95 3行目より出題）" },
+        { question: "2回目の「単鞭（ダンビエン）」の定式では、左足はどのような状態になっていますか？", options: ["完全に体重を乗せた実の足", "つま先だけを着けた虚の足", "踵だけを着けた虚の足", "独立歩で持ち上げている"], correctAnswer: "完全に体重を乗せた実の足", hint: "雲手の流れから続く、安定した弓歩（ゴンプー）の形です。", source: "（太極拳実技テキスト P.58、動作順序 図109-110より出題）" },
+        { question: "「雲手（ユンショウ）」の動作は、何と何の組み合わせであると説明されていますか？", options: ["「雲掌」と「弓歩」", "「分掌」と「虚歩」", "「雲掌」と「側行歩」", "「推掌」と「仆歩」"], correctAnswer: "「雲掌」と「側行歩」", hint: "手の動きと足の動き、それぞれの名称を思い出してください。", source: "（太極拳実技テキスト P.54、注意事項 5行目より出題）" },
+
+        // Set 2: 高探馬, 右蹬脚, 双峰貫耳 (p59-65)
+        { question: "「高探馬（ガオタンマー）」の完成した時の歩型（ほけい）は何ですか？", options: ["弓歩（ゴンプー）", "仆歩（ブーブー）", "独立歩（ドゥリーブー）", "虚歩（シュイブー）"], correctAnswer: "虚歩（シュイブー）", hint: "白鶴亮翅（バイフーリャンチ）と同じ歩型です。", source: "（太極拳実技テキスト P.60、動作要領 図113 10行目より出題）" },
+        { question: "「高探馬（ガオタンマー）」から「右蹬脚（ヨウドンジャオ）」に移る際、両手はどのような動作をしますか？", options: ["両手を胸の前で交差させる", "両手を左右に大きく開く", "両手を腰に置く", "両手を頭上に上げる"], correctAnswer: "両手を胸の前で交差させる", hint: "次の蹴り出しの動作の準備です。", source: "（太極拳実技テキスト P.61、動作順序 図114 2行目より出題）" },
+        { question: "「右蹬脚（ヨウドンジャオ）」で足を蹴り出す時、同時に両手はどのように動きますか？", options: ["胸の前で交差したままにする", "左右に分け開く", "前方に突き出す", "下に下ろす"], correctAnswer: "左右に分け開く", hint: "体全体で伸びやかに広がるイメージです。", source: "（太極拳実技テキスト P.62、動作順序 図119 3行目より出題）" },
+        { question: "「双峰貫耳（スァンフォングヮンアル）」の「貫拳（グゥアンチュエン）」の動作で、両拳の高さはどこに合わせますか？", options: ["肩の高さ", "目の高さ", "こめかみの高さ", "胸の高さ"], correctAnswer: "こめかみの高さ", hint: "相手のこめかみを狙う動きです。", source: "（太極拳実技テキスト P.65、注意事項 5行目より出題）" },
+        { question: "「右蹬脚（ヨウドンジャオ）」の定式では、右手と右足はどの方向を向いていますか？", options: ["真横", "真後ろ", "右斜め約30°", "正面"], correctAnswer: "右斜め約30°", hint: "体の中心線から少し外れた方向です。", source: "（太極拳実技テキスト P.62、動作要領 図119 5行目より出題）" },
+        { question: "「双峰貫耳（スァンフォングヮンアル）」の動作が完了した時の歩型（ほけい）は何ですか？", options: ["左弓歩", "右弓歩", "右虚歩", "左虚歩"], correctAnswer: "右弓歩", hint: "右蹬脚（ヨウドンジャオ）から続く流れを思い出してください。", source: "（太極拳実技テキスト P.65、動作順序 図123 2行目より出題）" },
+
+        // Set 3: 転身左蹬脚, 左下勢独立, 右下勢独立 (p66-74)
+        { question: "「転身左蹬脚（ズァンシェンズオドンジャオ）」の動作で、体を左に回す時、右足先はどちらの方向に入れますか？", options: ["外側", "そのまま", "内側", "後ろ"], correctAnswer: "内側", hint: "転身をスムーズに行うための重要なポイントです。", source: "（太極拳実技テキスト P.66、動作要領 図124-125 2行目より出題）" },
+        { question: "「左下勢独立（ズォシャーシードゥリー）」の「仆歩（ブーブー）」の時、左手はどのような動作をしますか？", options: ["頭上に上げる", "左脚の内側に沿って前方に差し出す", "腰の後ろに回す", "右肩に添える"], correctAnswer: "左脚の内側に沿って前方に差し出す", hint: "この動作は「穿掌（チュアンヂャン）」と呼ばれます。", source: "（太極拳実技テキスト P.70、動作要領 図133 4行目より出題）" },
+        { question: "「左下勢独立（ズォシャーシードゥリー）」の最後の独立歩の時、右手はどのような形になっていますか？", options: ["拳（チュエン）", "掌（ヂャン）", "鉤手（コウショウ）", "指を揃えて伸ばす"], correctAnswer: "掌（ヂャン）", hint: "この動作は「挑掌（ティヤオヂャン）」です。", source: "（太極拳実技テキスト P.71、動作要領 図135-136 7行目より出題）" },
+        { question: "「右下勢独立（ヨウシャーシードゥリー）」に移る前、体を左に回す時、左手はどのような形になりますか？", options: ["掌（ヂャン）", "拳（チュエン）", "鉤手（コウショウ）", "何もせず下ろす"], correctAnswer: "鉤手（コウショウ）", hint: "右下勢独立の準備動作です。", source: "（太極拳実技テキスト P.72、動作順序 図138 4行目より出題）" },
+        { question: "「転身左蹬脚（ズァンシェンズオドンジャオ）」の蹴り出す方向は、「右蹬脚」に対してどの方向ですか？", options: ["同じ方向", "90度右", "180度真後ろ", "90度左"], correctAnswer: "180度真後ろ", hint: "「転身」という言葉が大きなヒントです。", source: "（太極拳実技テキスト P.68、動作要領 図129 2行目より出題）" },
+        { question: "「下勢独立」の動作は、低い姿勢の「下勢」と片足立ちの「独立」の組み合わせですが、この二つの動作はどのように繋げるべきですか？", options: ["一度完全に静止してから次の動作に移る", "途切れることなく、連貫してスムーズに行う", "できるだけ速く移行する", "呼吸を整えてから移行する"], correctAnswer: "途切れることなく、連貫してスムーズに行う", hint: "太極拳の「相連不断」の原則を思い出してください。", source: "（太極拳実技テキスト P.74、本文 5行目より出題）" },
+
+        // Set 4: 左右穿梭, 海底針 (p75-81)
+        { question: "「左右穿梭（ズオヨウチュアンスオ）」の準備動作で、右足を寄せて作る歩型は何ですか？", options: ["半座盤歩（バンズオパンブー）", "弓歩（ゴンプー）", "虚歩（シュイブー）", "独立歩（ドゥリーブー）"], correctAnswer: "半座盤歩（バンズオパンブー）", hint: "次の動作への過渡的な歩型です。", source: "（太極拳実技テキスト P.75、動作要領 図144 5行目より出題）" },
+        { question: "「右穿梭」の完成時、右手はどのような手法になりますか？", options: ["推掌（トゥイヂャン）", "摟掌（ローヂャン）", "架掌（ジャーヂャン）", "穿掌（チュアンヂャン）"], correctAnswer: "架掌（ジャーヂャン）", hint: "頭上を支えるように防ぐ手の形です。", source: "（太極拳実技テキスト P.76、動作要領 図147-148 1行目より出題）" },
+        { question: "「左穿梭」の完成時の歩型は何ですか？", options: ["右弓歩", "左弓歩", "右虚歩", "左虚歩"], correctAnswer: "左弓歩", hint: "右穿梭とは逆の足になります。", source: "（太極拳実技テキスト P.78、動作順序 図151-154より出題）" },
+        { question: "「海底針（ハイディージェン）」の準備動作である「跟歩（ゲンブー）」の時、上体はどのように保つべきですか？", options: ["前に傾ける", "後ろに反らす", "中正を保つ", "左右に揺らす"], correctAnswer: "中正を保つ", hint: "どんな時も姿勢の基本は変わりません。", source: "（太極拳実技テキスト P.80、動作要領 2行目より出題）" },
+        { question: "「海底針（ハイディージェン）」の完成時、右手の指先はどの方向を向いていますか？", options: ["真上", "真横", "前方斜め下", "真下"], correctAnswer: "前方斜め下", hint: "この動作は「挿掌（チャーヂャン）」です。", source: "（太極拳実技テキスト P.81、動作順序 図158 3行目より出題）" },
+        { question: "「穿梭（チュアンスオ）」の動作で、弓歩と両手の手法はどのように合わせるべきですか？", options: ["弓歩が完成してから手を動かす", "手の動作が完成してから弓歩になる", "常に一致させ、同時に完成させる", "手と足は別々に動かす"], correctAnswer: "常に一致させ、同時に完成させる", hint: "上下相随の原則です。", source: "（太極拳実技テキスト P.76、動作要領 図147-148 4行目より出題）" },
+
+        // Set 5: 閃通臂, 転身搬攔捶, 如封似閉, 十字手, 収勢 (p82-92)
+        { question: "「閃通臂（シャントンペイ）」の完成時、左手はどのような手法になっていますか？", options: ["架掌（ジャーヂャン）", "推掌（トゥイヂャン）", "穿掌（チュアンヂャン）", "摟掌（ローヂャン）"], correctAnswer: "推掌（トゥイヂャン）", hint: "相手を前に押し出す動きです。", source: "（太極拳実技テキスト P.82、動作要領 図161-162 4行目より出題）" },
+        { question: "「転身搬攔捶（ズァンシェンバンランチュイ）」の「搬（バン）」、「攔（ラン）」、「捶（チュイ）」の三つの動作は、どのような歩法と組み合わされますか？", options: ["擺歩→上歩→弓歩", "跟歩→上歩→虚歩", "退歩→仆歩→弓歩", "側行歩→跟歩→弓歩"], correctAnswer: "擺歩→上歩→弓歩", hint: "転身してからの一連の流れを思い出してください。", source: "（太極拳実技テキスト P.84, 85より出題）" },
+        { question: "「如封似閉（ルーフォンスービィ）」の動作は、どの技の「按（アン）」の動作とほぼ同じですか？", options: ["野馬分鬃（イェマーフェンゾン）", "攬雀尾（ランチュウウェイ）", "雲手（ユンショウ）", "単鞭（ダンビエン）"], correctAnswer: "攬雀尾（ランチュウウェイ）", hint: "太極拳の核心となる四つの技法の一つです。", source: "（太極拳実技テキスト P.87、動作要領 図171-175 1行目より出題）" },
+        { question: "「十字手（シーズーショウ）」の完成時、両腕はどのような形になっていますか？", options: ["胸の前で交差している", "左右に大きく開いている", "上下に開いている", "前後に伸ばしている"], correctAnswer: "胸の前で交差している", hint: "名前の通り、十字の形をイメージします。", source: "（太極拳実技テキスト P.91、動作要領 図181 2行目より出題）" },
+        { question: "「収勢（ショウシー）」で両手を下ろす時、どのように行うのが正しいですか？", options: ["力を込めて素早く下ろす", "肩→肘→手首の順に、柔らかく穏やかに下ろす", "手首だけを動かして下ろす", "体の横にまっすぐ下ろす"], correctAnswer: "肩→肘→手首の順に、柔らかく穏やかに下ろす", hint: "起勢（チーシー）の動きと対になる、最後の締めくくりの動作です。", source: "（太極拳実技テキスト P.92、動作要領 図183-184 1行目より出題）" },
+        { question: "「転身搬攔捶（ズァンシェンバンランチュイ）」の最後の「捶（チュイ）」の歩型は、なぜ「順弓歩」の横幅になるのですか？", options: ["動作が大きいから", "勁力をまっすぐ前方に向けるため", "次の動作に備えるため", "バランスを取りやすくするため"], correctAnswer: "勁力をまっすぐ前方に向けるため", hint: "拗弓歩（ようきゅうほ）から順弓歩（じゅんきゅうほ）に変化する理由を考えてみましょう。", source: "（太極拳実技テキスト P.86、本文 4行目より出題）" },
+        
+        // --- Newly Added 20 Questions ---
+        { question: "「単鞭（ダンビエン）」の定式で、左腕と胸部の角度は約何度に保つのが適切ですか？", options: ["45度", "90度", "120～135度", "180度"], correctAnswer: "120～135度", hint: "体が正面を向くと角度が狭くなり、勁力が伝わりにくくなります。", source: "（太極拳実技テキスト P.53、注意事項 11行目より出題）" },
+        { question: "「雲手（ユンショウ）」の動作中、腰と背骨はどのような役割を果たしますか？", options: ["固定して動かさない", "前後に揺らす", "横軸と縦軸として動く", "上下に動かす"], correctAnswer: "横軸と縦軸として動く", hint: "「腰脊為第一主宰」という言葉がヒントです。", source: "（太極拳実技テキスト P.54、注意事項 6行目より出題）" },
+        { question: "「高探馬（ガオタンマー）」の動作名称は中国語で「馬の背に触わる」という意味ですが、24式ではどのような勁力で完成させますか？", options: ["切掌（チェーヂャン）", "推掌（トゥイヂャン）", "挑掌（ティヤオヂャン）", "穿掌（チュアンヂャン）"], correctAnswer: "推掌（トゥイヂャン）", hint: "伝統楊式とは異なる、24式の要領を思い出してください。", source: "（太極拳実技テキスト P.60、本文 4行目より出題）" },
+        { question: "「右蹬脚（ヨウドンジャオ）」の動作が完了した時、勁力は右踵とどこに同時に達するようにしますか？", options: ["両掌根", "左掌根", "右掌根", "両指先"], correctAnswer: "両掌根", hint: "体全体で一つのまとまった力を出すことが重要です。", source: "（太極拳実技テキスト P.62、動作要領 図119 7行目より出題）" },
+        { question: "「双峰貫耳（スァンフォングヮンアル）」で両拳を打ち出す前、両手はどのような動きをしますか？", options: ["膝の両脇を払いおろす", "頭上で交差する", "背中の後ろで組む", "腰の横に置く"], correctAnswer: "膝の両脇を払いおろす", hint: "蹬脚からの連続した動きです。", source: "（太極拳実技テキスト P.65、動作順序 図121 1行目より出題）" },
+        { question: "「転身左蹬脚（ズァンシェンズオドンジャオ）」の準備として体を左に回す時、両拳はどのように変化しますか？", options: ["両方とも鉤手になる", "両方とも掌に変わる", "左手だけが掌に変わる", "右手だけが掌に変わる"], correctAnswer: "両方とも掌に変わる", hint: "次の分掌の動作に備えます。", source: "（太極拳実技テキスト P.66、動作要領 図124-125 3行目より出題）" },
+        { question: "「左下勢独立（ズォシャーシードゥリー）」で仆歩（ブーブー）になる時、右鉤手と右膝はどの方向を向いていますか？", options: ["正面", "右足先の方向", "真横", "真後ろ"], correctAnswer: "右足先の方向", hint: "体全体の向きが一致していることが大切です。", source: "（太極拳実技テキスト P.70、動作要領 図133 7行目より出題）" },
+        { question: "「右下勢独立（ヨウシャーシードゥリー）」の仆歩（ブーブー）の時、左手はどのような手法を用いていますか？", options: ["穿掌（チュアンヂャン）", "挑掌（ティヤオヂャン）", "架掌（ジャーヂャン）", "推掌（トゥイヂャン）"], correctAnswer: "穿掌（チュアンヂャン）", hint: "左下勢独立の時とは逆の手になります。", source: "（太極拳実技テキスト P.73、図139-140より出題）" },
+        { question: "「左右穿梭（ズオヨウチュアンスオ）」の動作は、何と何の組み合わせですか？", options: ["弓歩架推（ゴンブージャーイトゥイ）", "虚歩分掌（シュイブーフェンヂャン）", "仆歩穿掌（ブーブーチュアンヂャン）", "独立挑掌（ドゥリーティヤオヂャン）"], correctAnswer: "弓歩架推（ゴンブージャーイトゥイ）", hint: "歩型と、二つの手法の名前を組み合わせた言葉です。", source: "（太極拳実技テキスト P.76、注意事項 10行目より出題）" },
+        { question: "「海底針（ハイディージェン）」で右手を差し込む前、左手はどのような動きをしますか？", options: ["右腕の上に乗せる", "左膝の前をはらう（摟掌）", "左腰に置く", "左耳の横に上げる"], correctAnswer: "左膝の前をはらう（摟掌）", hint: "右手と左手は連動して動きます。", source: "（太極拳実技テキスト P.81、動作要領 図158 5行目より出題）" },
+        { question: "「閃通臂（シャントンペイ）」の定式で、右腕はどのような形になっていますか？", options: ["鉤手（コウショウ）", "架掌（ジャーヂャン）", "拳（チュエン）", "下按掌（シャーアンヂャン）"], correctAnswer: "架掌（ジャーヂャン）", hint: "前の動作、海底針からの変化を思い出してください。", source: "（太極拳実技テキスト P.82、動作要領 図161-162 4行目より出題）" },
+        { question: "「転身搬攔捶（ズァンシェンバンランチュイ）」の「攔掌（ランヂャン）」は、どのような手法ですか？", options: ["下から上に払い上げる", "外から内に払い押さえる", "内から外に払い押さえる", "上から下に押さえる"], correctAnswer: "内から外に払い押さえる", hint: "相手の攻撃を遮るような動きです。", source: "（太極拳実技テキスト P.85、動作要領 図167-168 5行目より出題）" },
+        { question: "「如封似閉（ルーフォンスービィ）」で両手を前に按（アン）する時、上体はどのように保ちますか？", options: ["少し前傾させる", "少し後ろに反らせる", "まっすぐに保つ（中正）", "左右どちらかに傾ける"], correctAnswer: "まっすぐに保つ（中正）", hint: "攬雀尾の按と同じ要領です。", source: "（太極拳実技テキスト P.86、注意事項 4行目より出題）" },
+        { question: "「十字手（シーズーショウ）」の準備動作で、体を右に回す時、両手はどのように動きますか？", options: ["胸の前で交差する", "左右に分け開く", "上下に分け開く", "腰に置く"], correctAnswer: "左右に分け開く", hint: "大きく伸びやかな動きを意識します。", source: "（太極拳実技テキスト P.88、動作順序 図176-177 3行目より出題）" },
+        { question: "「収勢（ショウシー）」で最後に左足を右足にそろえる時、どのように寄せますか？", options: ["つま先から寄せる", "踵から寄せる", "飛び上がって寄せる", "床を擦って寄せる"], correctAnswer: "踵から寄せる", hint: "動作の余韻を残しながら、静かに終わります。", source: "（太極拳実技テキスト P.92、動作要領 図183-184 2行目より出題）" },
+        { question: "「単鞭（ダンビエン）」の定式で、左手の向き（三尖対）は、何と一致させますか？", options: ["鼻先と右足先", "鼻先と左足先", "右肩と右足先", "左肩と左足先"], correctAnswer: "鼻先と左足先", hint: "体の中心線と力の方向を一致させるための重要なポイントです。", source: "（太極拳実技テキスト P.53、注意事項 12行目より出題）" },
+        { question: "「高探馬（ガオタンマー）」の名称は「馬の背に触わる」という意味ですが、これは勁力の運用と一致しますか？", options: ["一致する", "一致しない", "場合による", "どちらとも言えない"], correctAnswer: "一致しない", hint: "動作名称はあくまで象徴的な表現であることが多いです。", source: "（太極拳実技テキスト P.60、本文 5行目より出題）" },
+        { question: "「双峰貫耳（スァンフォングヮンアル）」で両拳を握る時、どのように握りますか？", options: ["親指から順に握る", "五指を一度に握る", "小指の方から順に握る", "人差し指から順に握る"], correctAnswer: "小指の方から順に握る", hint: "力をスムーズに伝えるための握り方です。", source: "（太極拳実技テキスト P.65、注意事項 7行目より出題）" },
+        { question: "「転身搬攔捶（ズァンシェンバンランチュイ）」の「搬拳（バンチュエン）」の勁力は、どこに達するとされていますか？", options: ["拳面", "拳眼", "拳背と前腕部外側", "拳輪"], correctAnswer: "拳背と前腕部外側", hint: "打ち出すのではなく、払うように動かす技です。", source: "（太極拳実技テキスト P.84、動作要領 7行目より出題）" },
+        { question: "「十字手（シーズーショウ）」の完成時、両腕の弧形は何の意識を持って作りますか？", options: ["分掌（フェンヂャン）", "推掌（トゥイヂャン）", "棚勁（ポンジン）", "捋勁（リュイジン）"], correctAnswer: "棚勁（ポンジン）", hint: "外側に張り出すような弾力性のある力です。", source: "（太極拳実技テキスト P.91、動作要領 図181 4行目より出題）" }
+    ];
+
+    // --- DOM Elements ---
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const setSummaryScreen = document.getElementById('set-summary-screen');
+    const finalScreen = document.getElementById('final-screen');
+    
+    const startBtn = document.getElementById('start-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const continueBtn = document.getElementById('continue-btn');
+    const endQuizBtn = document.getElementById('end-quiz-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    
+    const questionEl = document.getElementById('question');
+    const sourceEl = document.getElementById('source');
+    const answerButtonsEl = document.getElementById('answer-buttons');
+    const progressTextEl = document.getElementById('progress-text');
+    const progressBarEl = document.getElementById('progress-bar');
+    const setTextEl = document.getElementById('set-text');
+
+    const hintBtn = document.getElementById('hint-btn');
+    const hintTextEl = document.getElementById('hint-text');
+
+    const setSummaryTitleEl = document.getElementById('set-summary-title');
+    const setSummaryScoreEl = document.getElementById('set-summary-score');
+    const setSummaryCommentEl = document.getElementById('set-summary-comment');
+    const restTimeMessageEl = document.getElementById('rest-time-message');
+
+    const finalScoreEl = document.getElementById('final-score');
+    const finalCommentEl = document.getElementById('final-comment');
+
+    // --- State Variables ---
+    let shuffledQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let setScore = 0;
+    let currentSet = 1;
+    const QUESTIONS_PER_SET = 5;
+    const TOTAL_SETS = Math.ceil(questions.length / QUESTIONS_PER_SET);
+
+    // --- Sound Synthesis ---
+    let synth;
+    const correctSound = () => {
+        if (!synth) synth = new Tone.Synth().toDestination();
+        synth.triggerAttackRelease("C5", "8n");
+    };
+    const incorrectSound = () => {
+        if (!synth) synth = new Tone.Synth().toDestination();
+        synth.triggerAttackRelease("G3", "8n");
+    };
+
+    // --- Utility Functions ---
+    const shuffleArray = (array) => {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex !== 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [
+                array[randomIndex], array[currentIndex]];
+        }
+        return array;
+    };
+
+    const getSetComment = (correct, total) => {
+        const percentage = (correct / total) * 100;
+        if (percentage >= 80) return "素晴らしい！完璧です！その調子でいきましょう！";
+        if (percentage >= 60) return "お見事！だんだん調子が上がってきましたね。";
+        if (percentage >= 40) return "正解です！この調子で頑張りましょう！";
+        return "ファイト！ここからの学びが大切です。一緒に頑張りましょう！";
+    };
+    
+    const getFinalComment = (correct, total) => {
+        const percentage = (correct / total) * 100;
+        if (percentage >= 90) return "全セット終了、お疲れ様でした！驚くべき正解率です。あなたは既に太極拳マスターの域に達しています。この知識を実技に活かし、さらなる高みを目指してください。素晴らしい挑戦でした！";
+        if (percentage >= 70) return "全セット終了、お疲れ様でした！素晴らしい成績です。太極拳の理論と実践について、深く理解されていますね。間違えた部分を少し復習すれば、もう完璧です。今後のさらなる飛躍を楽しみにしています。";
+        if (percentage >= 50) return "全セット終了、お疲れ様でした！見事なチャレンジでした。多くの知識が身についている証拠です。苦手な分野を少し見直すことで、あなたの太極拳はさらに安定し、深みを増すでしょう。この調子で学習を続けてください。";
+        return "最後まで挑戦いただき、ありがとうございました！お疲れ様でした。このクイズへの挑戦が、あなたの知識を整理する素晴らしい第一歩です。今回の学びをバネにして、ぜひ何度も挑戦してください。あなたの成長を応援しています！";
+    };
+
+    // --- Core Functions ---
+    const startGame = () => {
+        Tone.start(); // Start audio context on user interaction
+        shuffledQuestions = shuffleArray([...questions]);
+        currentQuestionIndex = 0;
+        score = 0;
+        currentSet = 1;
+        setScore = 0;
+
+        startScreen.classList.add('hidden');
+        finalScreen.classList.add('hidden');
+        setSummaryScreen.classList.add('hidden');
+        quizScreen.classList.remove('hidden');
+        
+        showQuestion();
+    };
+
+    const showQuestion = () => {
+        resetState();
+        const currentQuestion = shuffledQuestions[currentQuestionIndex];
+        
+        progressTextEl.textContent = `問題 ${currentQuestionIndex + 1} / ${questions.length}`;
+        progressBarEl.style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+        setTextEl.textContent = `セット ${currentSet} / ${TOTAL_SETS}`;
+        
+        questionEl.textContent = currentQuestion.question;
+        sourceEl.textContent = currentQuestion.source;
+        hintTextEl.textContent = `ヒント: ${currentQuestion.hint}`;
+
+        const shuffledOptions = shuffleArray([...currentQuestion.options]);
+        shuffledOptions.forEach(option => {
+            const button = document.createElement('button');
+            button.textContent = option;
+            button.classList.add('w-full', 'p-4', 'text-left', 'rounded-lg', 'answer-btn', 'btn');
+            button.addEventListener('click', () => selectAnswer(button, option));
+            answerButtonsEl.appendChild(button);
+        });
+    };
+    
+    const resetState = () => {
+        nextBtn.classList.add('hidden');
+        hintBtn.classList.remove('hidden');
+        hintTextEl.classList.add('hidden');
+        while (answerButtonsEl.firstChild) {
+            answerButtonsEl.removeChild(answerButtonsEl.firstChild);
+        }
+    };
+
+    const selectAnswer = (button, selectedAnswer) => {
+        const currentQuestion = shuffledQuestions[currentQuestionIndex];
+        const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+
+        if (isCorrect) {
+            score++;
+            setScore++;
+            button.classList.add('correct');
+            correctSound();
+        } else {
+            button.classList.add('incorrect');
+            incorrectSound();
+        }
+
+        Array.from(answerButtonsEl.children).forEach(btn => {
+            btn.classList.add('disabled');
+            if (btn.textContent === currentQuestion.correctAnswer) {
+                if(!isCorrect) btn.classList.add('correct');
+            }
+            btn.disabled = true;
+        });
+
+        nextBtn.classList.remove('hidden');
+    };
+    
+    const handleNext = () => {
+        currentQuestionIndex++;
+        if ((currentQuestionIndex % QUESTIONS_PER_SET === 0 && currentQuestionIndex > 0) || currentQuestionIndex >= questions.length) {
+            showSetSummary();
+        } else {
+            showQuestion();
+        }
+    };
+    
+    const showSetSummary = () => {
+        quizScreen.classList.add('hidden');
+        setSummaryScreen.classList.remove('hidden');
+
+        const questionsInThisSet = (currentQuestionIndex % QUESTIONS_PER_SET === 0 && currentQuestionIndex !== 0) ? QUESTIONS_PER_SET : questions.length % QUESTIONS_PER_SET;
+        
+        setSummaryTitleEl.textContent = `セット ${currentSet} 終了！`;
+        setSummaryScoreEl.textContent = `${setScore} / ${questionsInThisSet || QUESTIONS_PER_SET} 正解`;
+        setSummaryCommentEl.textContent = getSetComment(setScore, questionsInThisSet || QUESTIONS_PER_SET);
+        
+        restTimeMessageEl.classList.toggle('hidden', currentSet !== 4);
+
+        if (currentQuestionIndex >= questions.length) {
+            continueBtn.classList.add('hidden');
+            endQuizBtn.textContent = '最終結果を見る';
+        } else {
+            continueBtn.classList.remove('hidden');
+            endQuizBtn.textContent = 'ここで終了する';
+        }
+    };
+    
+    const continueToNextSet = () => {
+        currentSet++;
+        setScore = 0;
+        setSummaryScreen.classList.add('hidden');
+        quizScreen.classList.remove('hidden');
+        showQuestion();
+    };
+
+    const showFinalResults = () => {
+        setSummaryScreen.classList.add('hidden');
+        quizScreen.classList.add('hidden');
+        finalScreen.classList.remove('hidden');
+
+        finalScoreEl.textContent = `${score} / ${questions.length} 正解`;
+        finalCommentEl.textContent = getFinalComment(score, questions.length);
+    };
+
+    // --- Event Listeners ---
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+    nextBtn.addEventListener('click', handleNext);
+    continueBtn.addEventListener('click', continueToNextSet);
+    endQuizBtn.addEventListener('click', showFinalResults);
+    
+    hintBtn.addEventListener('click', () => {
+        hintTextEl.classList.toggle('hidden');
+    });
+
+</script>
+</body>
+</html>
